@@ -61,4 +61,4 @@ Edit files in `js/src/`, not `js/app.js`.
 
 The built-in avatars Irelin and Krisna are **not** in this repository: their VRM license is "OnlyAuthor" with redistribution prohibited. In the Claude artifact they are served as private artifact assets (`/_blob/...`). For a self-hosted copy, put the files at `assets/models/irelin.vrm` and `assets/models/krisna.vrm` (git-ignored). Without them the app falls back to the 2D avatar.
 
-Apart from those, Users upload their own `.vrm` at runtime. The file is stored only in that browser's IndexedDB. Respect each model's license (the VRM meta shows it in the app). Do not commit models whose license forbids redistribution.
+Apart from those, users can upload their own `.vrm` at runtime. The file is stored only in that browser's IndexedDB. Respect each model's license (the VRM meta shows it in the app). Do not commit models whose license forbids redistribution.
