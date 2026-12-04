@@ -115,7 +115,7 @@ function renderStudio() {
         <button type="button" data-av="bawaan" aria-pressed="${S.avatar === 'bawaan'}">3D ${esc(BUILTIN[S.gender].name)}</button>
         ${hasCustom ? `<button type="button" data-av="custom" aria-pressed="${S.avatar === 'custom'}">Model saya</button>` : ''}
         <button type="button" data-av="2d" aria-pressed="${S.avatar === '2d'}">2D</button></div>
-      <p class="d" style="margin-top:8px">${S.avatar === 'bawaan' ? `Model bawaan ikut jenis karakter: Irelin untuk perempuan, Krisna untuk laki-laki.` : S.avatar === 'custom' ? 'Model unggahanmu, hanya tersimpan di browser ini.' : 'Avatar gambar ringan, cocok untuk perangkat lambat.'}</p>
+      <p class="d" style="margin-top:8px">${S.avatar === 'bawaan' ? (builtinMissing[S.gender] ? `Model 3D ${esc(BUILTIN[S.gender].name)} belum tersedia di server ini, jadi avatar 2D yang tampil. Unggah .vrm sendiri untuk memakai model 3D.` : `Model bawaan ikut jenis karakter: Irelin untuk perempuan, Krisna untuk laki-laki.`) : S.avatar === 'custom' ? 'Model unggahanmu, hanya tersimpan di browser ini.' : 'Avatar gambar ringan, cocok untuk perangkat lambat.'}</p>
       <div id="metaSlot"></div>
       <div class="row" style="margin-top:10px"><button class="btn sm pri" type="button" id="stUp">${ic('upload', 16)}${hasCustom ? 'Ganti model saya' : 'Unggah .vrm sendiri'}</button>${hasCustom ? `<button class="btn sm" type="button" id="stRm">Hapus model saya</button>` : ''}</div>
       <p class="note" style="margin-top:10px">Format .vrm (VRM 0.x atau 1.0), termasuk ekspor VRoid Studio. Turunkan tekstur ke 1024 agar ringan di ponsel.</p></div>

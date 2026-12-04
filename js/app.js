@@ -554,7 +554,7 @@ function fxStep(dt, t) {
 let T = null, renderer = null, scene, camera, controls, vrm = null, lookTarget, dirLight, ambLight, tAcc = 0, isV0 = false, vrmName = '';
 let vrmKind = '', vrmKey = '', loadSeq = 0; // vrmKind: 'bawaan' | 'custom'; vrmKey identifies what is on stage
 let hasCustom = false; // an uploaded VRM exists in IndexedDB
-const builtinCache = {}; // gender -> ArrayBuffer, so switching back does not refetch
+const builtinCache = {}, builtinMissing = {}; // gender -> true when this host does not serve the built-in model // gender -> ArrayBuffer, so switching back does not refetch
 const ex = { happy: 0, sad: 0, surprised: 0, angry: 0, relaxed: 0, aa: 0, ih: 0, ou: 0, ee: 0, oh: 0 };
 let blinkV = 0, nextBlink = 2, vowel = 'aa', vowelAmp = 0, nextVowel = 0;
 const ptr = { x: 0, y: 0 };
@@ -663,6 +663,13 @@ async function loadVRM(buf, fileName, persistIt, kind = 'custom', key = 'custom'
     setTimeout(() => { setEmotion('senang', 4000); playGesture('melambai'); }, 400);
   } catch (err) {
     if (seq !== loadSeq) return;
+    if (kind === 'bawaan' && err && err.missing) {
+      // Self-hosted copy without the built-in models: fall back quietly instead of showing an error.
+      builtinMissing[S.gender] = true;
+      $('av2d').hidden = false; $('vrmHint').hidden = false; draw2d(); renderStudio();
+      toast('Model 3D bawaan belum tersedia di server ini, memakai avatar 2D', 'cube');
+      return;
+    }
     toast('Gagal memuat model: ' + (err && err.message ? err.message : 'format tidak dikenali'), 'x');
     addNote('Gagal memuat model. Pastikan file .vrm dari VRoid Studio atau VRM 1.0.', 'x');
     if (!vrm) { $('av2d').hidden = false; $('vrmHint').hidden = false; draw2d(); }
@@ -681,7 +688,7 @@ async function fetchBuiltin(g) {
   $('loadTxt').textContent = 'Mengunduh ' + b.name + '…';
   let res = null;
   for (const url of b.files) { try { const r = await fetch(url); if (r.ok) { res = r; break; } } catch {} }
-  if (!res) throw new Error('model bawaan ' + b.name + ' tidak ditemukan');
+  if (!res) { const e = new Error('model bawaan ' + b.name + ' tidak ditemukan'); e.missing = true; throw e; }
   const total = +res.headers.get('content-length') || 0;
   if (!res.body || !total) return (builtinCache[g] = await res.arrayBuffer());
   const reader = res.body.getReader(), parts = []; let got = 0;
@@ -704,6 +711,7 @@ async function syncAvatar() {
   if (S.avatar === '2d') { if (vrm || $('load').classList.contains('on')) unloadModel(); renderStudio(); return; }
   const g = S.gender, key = 'bawaan:' + g;
   if (vrmKey === key) return;
+  if (builtinMissing[g]) { if (vrm) unloadModel(); $('vrmHint').hidden = false; return; }
   $('vrmHint').hidden = true;
   loadVRM(() => fetchBuiltin(g), BUILTIN[g].name + '.vrm', false, 'bawaan', key);
 }
@@ -1769,7 +1777,7 @@ function renderStudio() {
         <button type="button" data-av="bawaan" aria-pressed="${S.avatar === 'bawaan'}">3D ${esc(BUILTIN[S.gender].name)}</button>
         ${hasCustom ? `<button type="button" data-av="custom" aria-pressed="${S.avatar === 'custom'}">Model saya</button>` : ''}
         <button type="button" data-av="2d" aria-pressed="${S.avatar === '2d'}">2D</button></div>
-      <p class="d" style="margin-top:8px">${S.avatar === 'bawaan' ? `Model bawaan ikut jenis karakter: Irelin untuk perempuan, Krisna untuk laki-laki.` : S.avatar === 'custom' ? 'Model unggahanmu, hanya tersimpan di browser ini.' : 'Avatar gambar ringan, cocok untuk perangkat lambat.'}</p>
+      <p class="d" style="margin-top:8px">${S.avatar === 'bawaan' ? (builtinMissing[S.gender] ? `Model 3D ${esc(BUILTIN[S.gender].name)} belum tersedia di server ini, jadi avatar 2D yang tampil. Unggah .vrm sendiri untuk memakai model 3D.` : `Model bawaan ikut jenis karakter: Irelin untuk perempuan, Krisna untuk laki-laki.`) : S.avatar === 'custom' ? 'Model unggahanmu, hanya tersimpan di browser ini.' : 'Avatar gambar ringan, cocok untuk perangkat lambat.'}</p>
       <div id="metaSlot"></div>
       <div class="row" style="margin-top:10px"><button class="btn sm pri" type="button" id="stUp">${ic('upload', 16)}${hasCustom ? 'Ganti model saya' : 'Unggah .vrm sendiri'}</button>${hasCustom ? `<button class="btn sm" type="button" id="stRm">Hapus model saya</button>` : ''}</div>
       <p class="note" style="margin-top:10px">Format .vrm (VRM 0.x atau 1.0), termasuk ekspor VRoid Studio. Turunkan tekstur ke 1024 agar ringan di ponsel.</p></div>
