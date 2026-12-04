@@ -93,16 +93,27 @@ const idbDel = k => idbDo('kokoro', 'readwrite', s => s.delete(k)).catch(() => {
 
 /* ---------- settings & state ---------- */
 const DEF = {
-  name: 'Nara', nick: '', preset: 'ceria', ceria: 80, santai: 80, humor: 65, semangat: 75,
+  name: 'Irelin', nick: '', preset: 'ceria', ceria: 80, santai: 80, humor: 65, semangat: 75,
   lang: 'id', mode: 'santai', voiceOn: true, voice: 'airy', rate: 1,
   bg: 'malam', fx: 'none', frame: 'upper', light: 1, arm: 1.22, motion: 1, follow: true,
   breakMin: 45, hair: 0, eye: 0, style: 'long', acc: 'phones', mark: true, onboarded: false,
-  gender: 'perempuan', engine: 'claude', devVoice: '', pitch: 1, mouth: 0.7, subs: 'kalimat', transcript: false
+  gender: 'perempuan', engine: 'claude', devVoice: '', pitch: 1, mouth: 0.7, subs: 'kalimat', transcript: false,
+  avatar: 'bawaan' // 'bawaan' = built-in VRM per gender, 'custom' = user's uploaded VRM, '2d' = drawn avatar
 };
 const S = Object.assign({}, DEF, LS.get('settings', {}));
 if (typeof S.bg === 'number') S.bg = ['malam', 'senja', 'langit', 'hutan', 'hijau'][S.bg] || 'malam';
 if (S.gender !== 'laki') S.gender = 'perempuan';
-const DEFAULT_NAMES = { perempuan: 'Nara', laki: 'Raka' };
+const DEFAULT_NAMES = { perempuan: 'Irelin', laki: 'Krisna' };
+// Migrate the old default names to the built-in models' names.
+if (S.name === 'Nara') S.name = 'Irelin';
+if (S.name === 'Raka') S.name = 'Krisna';
+if (!['bawaan', 'custom', '2d'].includes(S.avatar)) S.avatar = 'bawaan';
+// Built-in 3D models, one per character gender. Sources are tried in order:
+// the Claude artifact's asset blob first, then the repo path for self-hosted copies.
+const BUILTIN = {
+  perempuan: { name: 'Irelin', files: ['/_blob/23831bbdda735bcae6235af0d5850867', 'assets/models/irelin.vrm'] },
+  laki: { name: 'Krisna', files: ['/_blob/622e3ebe4726879e49b73c1b611793d3', 'assets/models/krisna.vrm'] }
+};
 const nick = () => (S.nick || '').trim() || 'kamu';
 
 const FREE_BG = ['malam', 'senja', 'langit', 'hutan', 'hijau', 'custom'];
@@ -541,6 +552,9 @@ function fxStep(dt, t) {
 }
 /* ---------- 3D: three.js + three-vrm (loaded on demand) ---------- */
 let T = null, renderer = null, scene, camera, controls, vrm = null, lookTarget, dirLight, ambLight, tAcc = 0, isV0 = false, vrmName = '';
+let vrmKind = '', vrmKey = '', loadSeq = 0; // vrmKind: 'bawaan' | 'custom'; vrmKey identifies what is on stage
+let hasCustom = false; // an uploaded VRM exists in IndexedDB
+const builtinCache = {}; // gender -> ArrayBuffer, so switching back does not refetch
 const ex = { happy: 0, sad: 0, surprised: 0, angry: 0, relaxed: 0, aa: 0, ih: 0, ou: 0, ee: 0, oh: 0 };
 let blinkV = 0, nextBlink = 2, vowel = 'aa', vowelAmp = 0, nextVowel = 0;
 const ptr = { x: 0, y: 0 };
@@ -617,22 +631,25 @@ function metaBox() {
   box.appendChild(dl);
   return box;
 }
-async function loadVRM(buf, fileName, persistIt) {
+async function loadVRM(buf, fileName, persistIt, kind = 'custom', key = 'custom', seq = ++loadSeq) {
   $('load').classList.add('on'); $('loadTxt').textContent = 'Memuat mesin 3D…';
   try {
+    if (typeof buf === 'function') buf = await buf(); // lazy fetch for built-in models
+    if (seq !== loadSeq) return;
     await loadLibs();
     if (!renderer) initScene();
     $('loadTxt').textContent = 'Membaca ' + (fileName || 'model') + '…';
     const loader = new T.GLTFLoader();
     loader.register(p => new T.VRMLoaderPlugin(p));
     const gltf = await loader.parseAsync(buf, '');
+    if (seq !== loadSeq) { try { T.VRMUtils.deepDispose(gltf.scene); } catch {} return; }
     const v = gltf.userData.vrm;
     if (!v) throw new Error('File ini bukan model VRM.');
     try { T.VRMUtils.removeUnnecessaryVertices(gltf.scene); } catch {}
     try { if (T.VRMUtils.combineSkeletons) T.VRMUtils.combineSkeletons(gltf.scene); } catch {}
     T.VRMUtils.rotateVRM0(v);
     if (vrm) { scene.remove(vrm.scene); try { T.VRMUtils.deepDispose(vrm.scene); } catch {} }
-    vrm = v; vrmName = fileName || 'model.vrm'; scene.add(vrm.scene);
+    vrm = v; vrmName = fileName || 'model.vrm'; vrmKind = kind; vrmKey = key; scene.add(vrm.scene);
     isV0 = !!(vrm.meta && vrm.meta.metaVersion === '0');
     if (!_e) { _e = new T.THREE.Euler(); _qq = new T.THREE.Quaternion(); _q = null; }
     vrm.scene.traverse(o => { o.frustumCulled = false; });
@@ -645,22 +662,64 @@ async function loadVRM(buf, fileName, persistIt) {
     if (persistIt) { await idbPut('vrm', { name: fileName, buf }); toast('Model ' + nm + ' siap dan tersimpan di browser ini', 'cube', 'ok'); }
     setTimeout(() => { setEmotion('senang', 4000); playGesture('melambai'); }, 400);
   } catch (err) {
+    if (seq !== loadSeq) return;
     toast('Gagal memuat model: ' + (err && err.message ? err.message : 'format tidak dikenali'), 'x');
     addNote('Gagal memuat model. Pastikan file .vrm dari VRoid Studio atau VRM 1.0.', 'x');
-    if (!vrm) draw2d();
-  } finally { $('load').classList.remove('on'); }
+    if (!vrm) { $('av2d').hidden = false; $('vrmHint').hidden = false; draw2d(); }
+  } finally { if (seq === loadSeq) $('load').classList.remove('on'); }
 }
-function removeModel() {
+function unloadModel() {
+  loadSeq++; $('load').classList.remove('on');
   if (vrm) { scene.remove(vrm.scene); try { T.VRMUtils.deepDispose(vrm.scene); } catch {} vrm = null; }
-  idbDel('vrm'); vrmName = '';
-  $('av2d').hidden = false; $('vrmHint').hidden = false; poseReady = false;
-  draw2d(); renderStudio();
+  vrmName = ''; vrmKind = ''; vrmKey = ''; poseReady = false;
+  $('av2d').hidden = false; $('vrmHint').hidden = S.avatar !== '2d';
+  draw2d();
+}
+async function fetchBuiltin(g) {
+  if (builtinCache[g]) return builtinCache[g];
+  const b = BUILTIN[g];
+  $('loadTxt').textContent = 'Mengunduh ' + b.name + '…';
+  let res = null;
+  for (const url of b.files) { try { const r = await fetch(url); if (r.ok) { res = r; break; } } catch {} }
+  if (!res) throw new Error('model bawaan ' + b.name + ' tidak ditemukan');
+  const total = +res.headers.get('content-length') || 0;
+  if (!res.body || !total) return (builtinCache[g] = await res.arrayBuffer());
+  const reader = res.body.getReader(), parts = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read(); if (done) break;
+    parts.push(value); got += value.length;
+    $('loadTxt').textContent = 'Mengunduh ' + b.name + '… ' + Math.min(100, Math.round(got / total * 100)) + '%';
+  }
+  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+  return (builtinCache[g] = out.buffer);
+}
+// Show what S.avatar asks for: the built-in model for the current gender, the user's own VRM, or the 2D avatar.
+async function syncAvatar() {
+  if (S.avatar === 'custom') {
+    if (vrmKey === 'custom') return;
+    const m = await idbGet('vrm');
+    if (m && m.buf) return loadVRM(m.buf, m.name, false, 'custom', 'custom');
+    S.avatar = 'bawaan'; saveSettings();
+  }
+  if (S.avatar === '2d') { if (vrm || $('load').classList.contains('on')) unloadModel(); renderStudio(); return; }
+  const g = S.gender, key = 'bawaan:' + g;
+  if (vrmKey === key) return;
+  $('vrmHint').hidden = true;
+  loadVRM(() => fetchBuiltin(g), BUILTIN[g].name + '.vrm', false, 'bawaan', key);
+}
+function setAvatar(mode) { S.avatar = mode; saveSettings(); syncAvatar(); renderStudio(); }
+// Delete the user's uploaded VRM and go back to the built-in model.
+async function removeModel() {
+  await idbDel('vrm'); hasCustom = false;
+  if (vrmKind === 'custom') { vrmKey = ''; }
+  setAvatar('bawaan'); toast('Model unggahan dihapus dari browser ini', 'cube');
 }
 async function handleFile(f) {
   if (!f) return;
   if (!/\.(vrm|glb)$/i.test(f.name)) { toast('Pilih file berekstensi .vrm', 'x'); return; }
   if (f.size > 150 * 1024 * 1024) { toast('File lebih dari 150 MB. Kecilkan tekstur saat ekspor dari VRoid.', 'x'); return; }
-  loadVRM(await f.arrayBuffer(), f.name, true);
+  S.avatar = 'custom'; saveSettings(); hasCustom = true;
+  loadVRM(await f.arrayBuffer(), f.name, true, 'custom', 'custom');
 }
 
 /* ---------- body language: layered procedural pose ----------
@@ -1705,11 +1764,15 @@ function renderStudio() {
   const el = $('studioBody'); if (!el) return;
   keepFields(['sName', 'sNick'], () => {
     el.innerHTML = `
-    <div class="card"><h3>${ic('cube', 18)}Model 3D</h3>
-      ${vrm ? '' : `<p class="d">Format .vrm (VRM 0.x atau 1.0), termasuk ekspor VRoid Studio. Model hanya tersimpan di browser ini.</p>`}
+    <div class="card"><h3>${ic('cube', 18)}Avatar</h3>
+      <div class="chips" id="sAvatar">
+        <button type="button" data-av="bawaan" aria-pressed="${S.avatar === 'bawaan'}">3D ${esc(BUILTIN[S.gender].name)}</button>
+        ${hasCustom ? `<button type="button" data-av="custom" aria-pressed="${S.avatar === 'custom'}">Model saya</button>` : ''}
+        <button type="button" data-av="2d" aria-pressed="${S.avatar === '2d'}">2D</button></div>
+      <p class="d" style="margin-top:8px">${S.avatar === 'bawaan' ? `Model bawaan ikut jenis karakter: Irelin untuk perempuan, Krisna untuk laki-laki.` : S.avatar === 'custom' ? 'Model unggahanmu, hanya tersimpan di browser ini.' : 'Avatar gambar ringan, cocok untuk perangkat lambat.'}</p>
       <div id="metaSlot"></div>
-      <div class="row" style="margin-top:10px"><button class="btn sm pri" type="button" id="stUp">${ic('upload', 16)}${vrm ? 'Ganti model' : 'Unggah .vrm'}</button>${vrm ? `<button class="btn sm" type="button" id="stRm">Kembali ke avatar 2D</button>` : ''}</div>
-      ${vrm ? '' : `<p class="note" style="margin-top:10px">Tips VRoid Studio: Kamera/Ekspor → Ekspor VRM. Turunkan tekstur ke 1024 agar ringan di ponsel.</p>`}</div>
+      <div class="row" style="margin-top:10px"><button class="btn sm pri" type="button" id="stUp">${ic('upload', 16)}${hasCustom ? 'Ganti model saya' : 'Unggah .vrm sendiri'}</button>${hasCustom ? `<button class="btn sm" type="button" id="stRm">Hapus model saya</button>` : ''}</div>
+      <p class="note" style="margin-top:10px">Format .vrm (VRM 0.x atau 1.0), termasuk ekspor VRoid Studio. Turunkan tekstur ke 1024 agar ringan di ponsel.</p></div>
     <div class="card"><h3>${ic('user', 18)}Karakter</h3>
       <div class="fld">Jenis karakter<div class="chips" id="sGender"><button type="button" data-gd="perempuan" aria-pressed="${!isBoy()}">Perempuan</button><button type="button" data-gd="laki" aria-pressed="${isBoy()}">Laki-laki</button></div></div>
       <label class="fld">Nama karakter<input type="text" id="sName" maxlength="24" value="${esc(S.name)}"></label>
@@ -1731,7 +1794,7 @@ function renderStudio() {
       <div class="rng"><span>Lengan terbuka</span><input type="range" id="sArm" min="0.95" max="1.45" step="0.01" value="${S.arm}" aria-label="Posisi lengan"><span>Lengan rapat</span></div>
       <p class="note">Geser lengan kalau tangan menembus badan atau rok model.</p>
       <label class="chk"><input type="checkbox" id="sFollow" ${S.follow ? 'checked' : ''}> Mata dan kepala mengikuti kursor</label></div>
-    ${vrm ? '' : `<div class="card"><h3>${ic('smile', 18)}Avatar 2D bawaan</h3><p class="d">Dipakai selama belum ada model VRM.</p>
+    ${vrm ? '' : `<div class="card"><h3>${ic('smile', 18)}Avatar 2D bawaan</h3><p class="d">Dipakai saat avatar 2D dipilih atau model 3D belum termuat.</p>
       <div class="fld">Warna rambut<div class="sw" id="swHair">${HAIRS.map((h, i) => `<button type="button" data-i2="${i}" style="background:${h[0]}" aria-pressed="${S.hair === i}" aria-label="Rambut ${i + 1}"></button>`).join('')}</div></div>
       <div class="fld">Warna mata<div class="sw" id="swEye">${EYES.map((c, i) => `<button type="button" data-i2="${i}" style="background:${c}" aria-pressed="${S.eye === i}" aria-label="Mata ${i + 1}"></button>`).join('')}</div></div>
       <label class="fld">Gaya rambut<select id="sStyle">${Object.entries(isBoy() ? BOY_STYLES : GIRL_STYLES).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
@@ -1803,6 +1866,7 @@ function applyGender(g) {
   if (g === 'perempuan' && S.hair === 3) S.hair = 0;
   S.devVoice = '';
   saveSettings();
+  if (S.avatar === 'bawaan') syncAvatar();
 }
 /* ---------- photo mode ---------- */
 const photo = { base: null, blob: null, url: '' };
@@ -2062,6 +2126,7 @@ function wire() {
     if (b.dataset.gd) { applyGender(b.dataset.gd); renderHeader(); renderModes(); renderChat(); renderStudio(); draw2d(); toast(isBoy() ? 'Karakter laki-laki' : 'Karakter perempuan', 'user'); return; }
     if (b.dataset.en) { S.engine = b.dataset.en; saveSettings(); renderVoiceCard(); return; }
     if (b.id === 'stRm') return removeModel();
+    if (b.dataset.av) return setAvatar(b.dataset.av);
     if (b.dataset.p) { applyPreset(b.dataset.p); saveSettings(); qsa('#sPreset button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); qsa('#sliders input').forEach(i => { i.value = S[i.dataset.k]; }); return; }
     if (b.id === 'sVoiceTest') { const t = tpl('Halo {nick}, ini suaraku. Enak didengar?'); say(t, 'senang', 'miring_kepala'); return; }
     if (b.dataset.bg) return buyOrSelect('bg', b.dataset.bg, b);
@@ -2185,8 +2250,11 @@ async function boot() {
   if (!S.onboarded) openOnboarding(); else greet();
   const bgBlob = await idbGet('bgimg');
   if (bgBlob) { customBg = await blobImage(bgBlob); if (S.bg === 'custom') drawBg(); const g = $('galBg'); if (g) g.innerHTML = galleryHTML('bg'); }
-  let m = await idbGet('vrm'), migrate = false;
-  if (!m) { m = await idbGet('vrm', 'kawan'); migrate = !!(m && m.buf); }
-  if (m && m.buf) loadVRM(m.buf, m.name, migrate);
+  let m = await idbGet('vrm');
+  if (!m) { m = await idbGet('vrm', 'kawan'); if (m && m.buf) await idbPut('vrm', m); }
+  hasCustom = !!(m && m.buf);
+  // Users who uploaded a model before built-in avatars existed keep seeing their own model.
+  if (hasCustom && !LS.get('settings', {}).avatar) { S.avatar = 'custom'; saveSettings(); }
+  syncAvatar();
 }
 boot();

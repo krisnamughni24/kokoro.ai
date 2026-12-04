@@ -1,5 +1,8 @@
 /* ---------- 3D: three.js + three-vrm (loaded on demand) ---------- */
 let T = null, renderer = null, scene, camera, controls, vrm = null, lookTarget, dirLight, ambLight, tAcc = 0, isV0 = false, vrmName = '';
+let vrmKind = '', vrmKey = '', loadSeq = 0; // vrmKind: 'bawaan' | 'custom'; vrmKey identifies what is on stage
+let hasCustom = false; // an uploaded VRM exists in IndexedDB
+const builtinCache = {}; // gender -> ArrayBuffer, so switching back does not refetch
 const ex = { happy: 0, sad: 0, surprised: 0, angry: 0, relaxed: 0, aa: 0, ih: 0, ou: 0, ee: 0, oh: 0 };
 let blinkV = 0, nextBlink = 2, vowel = 'aa', vowelAmp = 0, nextVowel = 0;
 const ptr = { x: 0, y: 0 };
@@ -76,22 +79,25 @@ function metaBox() {
   box.appendChild(dl);
   return box;
 }
-async function loadVRM(buf, fileName, persistIt) {
+async function loadVRM(buf, fileName, persistIt, kind = 'custom', key = 'custom', seq = ++loadSeq) {
   $('load').classList.add('on'); $('loadTxt').textContent = 'Memuat mesin 3D…';
   try {
+    if (typeof buf === 'function') buf = await buf(); // lazy fetch for built-in models
+    if (seq !== loadSeq) return;
     await loadLibs();
     if (!renderer) initScene();
     $('loadTxt').textContent = 'Membaca ' + (fileName || 'model') + '…';
     const loader = new T.GLTFLoader();
     loader.register(p => new T.VRMLoaderPlugin(p));
     const gltf = await loader.parseAsync(buf, '');
+    if (seq !== loadSeq) { try { T.VRMUtils.deepDispose(gltf.scene); } catch {} return; }
     const v = gltf.userData.vrm;
     if (!v) throw new Error('File ini bukan model VRM.');
     try { T.VRMUtils.removeUnnecessaryVertices(gltf.scene); } catch {}
     try { if (T.VRMUtils.combineSkeletons) T.VRMUtils.combineSkeletons(gltf.scene); } catch {}
     T.VRMUtils.rotateVRM0(v);
     if (vrm) { scene.remove(vrm.scene); try { T.VRMUtils.deepDispose(vrm.scene); } catch {} }
-    vrm = v; vrmName = fileName || 'model.vrm'; scene.add(vrm.scene);
+    vrm = v; vrmName = fileName || 'model.vrm'; vrmKind = kind; vrmKey = key; scene.add(vrm.scene);
     isV0 = !!(vrm.meta && vrm.meta.metaVersion === '0');
     if (!_e) { _e = new T.THREE.Euler(); _qq = new T.THREE.Quaternion(); _q = null; }
     vrm.scene.traverse(o => { o.frustumCulled = false; });
@@ -104,22 +110,64 @@ async function loadVRM(buf, fileName, persistIt) {
     if (persistIt) { await idbPut('vrm', { name: fileName, buf }); toast('Model ' + nm + ' siap dan tersimpan di browser ini', 'cube', 'ok'); }
     setTimeout(() => { setEmotion('senang', 4000); playGesture('melambai'); }, 400);
   } catch (err) {
+    if (seq !== loadSeq) return;
     toast('Gagal memuat model: ' + (err && err.message ? err.message : 'format tidak dikenali'), 'x');
     addNote('Gagal memuat model. Pastikan file .vrm dari VRoid Studio atau VRM 1.0.', 'x');
-    if (!vrm) draw2d();
-  } finally { $('load').classList.remove('on'); }
+    if (!vrm) { $('av2d').hidden = false; $('vrmHint').hidden = false; draw2d(); }
+  } finally { if (seq === loadSeq) $('load').classList.remove('on'); }
 }
-function removeModel() {
+function unloadModel() {
+  loadSeq++; $('load').classList.remove('on');
   if (vrm) { scene.remove(vrm.scene); try { T.VRMUtils.deepDispose(vrm.scene); } catch {} vrm = null; }
-  idbDel('vrm'); vrmName = '';
-  $('av2d').hidden = false; $('vrmHint').hidden = false; poseReady = false;
-  draw2d(); renderStudio();
+  vrmName = ''; vrmKind = ''; vrmKey = ''; poseReady = false;
+  $('av2d').hidden = false; $('vrmHint').hidden = S.avatar !== '2d';
+  draw2d();
+}
+async function fetchBuiltin(g) {
+  if (builtinCache[g]) return builtinCache[g];
+  const b = BUILTIN[g];
+  $('loadTxt').textContent = 'Mengunduh ' + b.name + '…';
+  let res = null;
+  for (const url of b.files) { try { const r = await fetch(url); if (r.ok) { res = r; break; } } catch {} }
+  if (!res) throw new Error('model bawaan ' + b.name + ' tidak ditemukan');
+  const total = +res.headers.get('content-length') || 0;
+  if (!res.body || !total) return (builtinCache[g] = await res.arrayBuffer());
+  const reader = res.body.getReader(), parts = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read(); if (done) break;
+    parts.push(value); got += value.length;
+    $('loadTxt').textContent = 'Mengunduh ' + b.name + '… ' + Math.min(100, Math.round(got / total * 100)) + '%';
+  }
+  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+  return (builtinCache[g] = out.buffer);
+}
+// Show what S.avatar asks for: the built-in model for the current gender, the user's own VRM, or the 2D avatar.
+async function syncAvatar() {
+  if (S.avatar === 'custom') {
+    if (vrmKey === 'custom') return;
+    const m = await idbGet('vrm');
+    if (m && m.buf) return loadVRM(m.buf, m.name, false, 'custom', 'custom');
+    S.avatar = 'bawaan'; saveSettings();
+  }
+  if (S.avatar === '2d') { if (vrm || $('load').classList.contains('on')) unloadModel(); renderStudio(); return; }
+  const g = S.gender, key = 'bawaan:' + g;
+  if (vrmKey === key) return;
+  $('vrmHint').hidden = true;
+  loadVRM(() => fetchBuiltin(g), BUILTIN[g].name + '.vrm', false, 'bawaan', key);
+}
+function setAvatar(mode) { S.avatar = mode; saveSettings(); syncAvatar(); renderStudio(); }
+// Delete the user's uploaded VRM and go back to the built-in model.
+async function removeModel() {
+  await idbDel('vrm'); hasCustom = false;
+  if (vrmKind === 'custom') { vrmKey = ''; }
+  setAvatar('bawaan'); toast('Model unggahan dihapus dari browser ini', 'cube');
 }
 async function handleFile(f) {
   if (!f) return;
   if (!/\.(vrm|glb)$/i.test(f.name)) { toast('Pilih file berekstensi .vrm', 'x'); return; }
   if (f.size > 150 * 1024 * 1024) { toast('File lebih dari 150 MB. Kecilkan tekstur saat ekspor dari VRoid.', 'x'); return; }
-  loadVRM(await f.arrayBuffer(), f.name, true);
+  S.avatar = 'custom'; saveSettings(); hasCustom = true;
+  loadVRM(await f.arrayBuffer(), f.name, true, 'custom', 'custom');
 }
 
 /* ---------- body language: layered procedural pose ----------

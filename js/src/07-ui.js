@@ -256,6 +256,7 @@ function wire() {
     if (b.dataset.gd) { applyGender(b.dataset.gd); renderHeader(); renderModes(); renderChat(); renderStudio(); draw2d(); toast(isBoy() ? 'Karakter laki-laki' : 'Karakter perempuan', 'user'); return; }
     if (b.dataset.en) { S.engine = b.dataset.en; saveSettings(); renderVoiceCard(); return; }
     if (b.id === 'stRm') return removeModel();
+    if (b.dataset.av) return setAvatar(b.dataset.av);
     if (b.dataset.p) { applyPreset(b.dataset.p); saveSettings(); qsa('#sPreset button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); qsa('#sliders input').forEach(i => { i.value = S[i.dataset.k]; }); return; }
     if (b.id === 'sVoiceTest') { const t = tpl('Halo {nick}, ini suaraku. Enak didengar?'); say(t, 'senang', 'miring_kepala'); return; }
     if (b.dataset.bg) return buyOrSelect('bg', b.dataset.bg, b);

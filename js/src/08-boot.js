@@ -58,8 +58,11 @@ async function boot() {
   if (!S.onboarded) openOnboarding(); else greet();
   const bgBlob = await idbGet('bgimg');
   if (bgBlob) { customBg = await blobImage(bgBlob); if (S.bg === 'custom') drawBg(); const g = $('galBg'); if (g) g.innerHTML = galleryHTML('bg'); }
-  let m = await idbGet('vrm'), migrate = false;
-  if (!m) { m = await idbGet('vrm', 'kawan'); migrate = !!(m && m.buf); }
-  if (m && m.buf) loadVRM(m.buf, m.name, migrate);
+  let m = await idbGet('vrm');
+  if (!m) { m = await idbGet('vrm', 'kawan'); if (m && m.buf) await idbPut('vrm', m); }
+  hasCustom = !!(m && m.buf);
+  // Users who uploaded a model before built-in avatars existed keep seeing their own model.
+  if (hasCustom && !LS.get('settings', {}).avatar) { S.avatar = 'custom'; saveSettings(); }
+  syncAvatar();
 }
 boot();

@@ -4,7 +4,8 @@ An AI companion ("personal buddy") for the web with VTuber-style avatars. Chat w
 
 ## Features
 
-- **3D avatar (VRM 0.x and 1.0)**: upload any `.vrm` exported from VRoid Studio or UniVRM. Includes automatic framing (works for chibi models), a procedural layered body pose (idle, listening, thinking, talking, gestures), and blinking, gaze and expression blending.
+- **Built-in 3D avatars**: Irelin (female) and Krisna (male) chibi models. The model follows the selected character gender.
+- **Your own 3D avatar (VRM 0.x and 1.0)**: upload any `.vrm` exported from VRoid Studio or UniVRM. Includes automatic framing (works for chibi models), a procedural layered body pose (idle, listening, thinking, talking, gestures), and blinking, gaze and expression blending.
 - **2D fallback avatar**: girl and boy characters with several hair styles, eye colors and accessories.
 - **Chat**: streamed AI replies with a persona (name, nickname, preset, personality sliders), modes (santai / curhat / belajar), message queueing, and a hidden `@@META` channel the model uses to pick emotions and gestures, remember facts and set reminders.
 - **Voice and lip-sync**: Claude voices when available, with the device Web Speech voice (male/female, pitch) as a fallback. Text-driven visemes are re-synced to playback position, and mouth opening is capped and adjustable.
@@ -42,6 +43,7 @@ js/app.js         built bundle loaded by index.html
 build.sh          builds js/app.js and a local test page
 dev/mock.js       mock of window.claude for local testing
 thumb.png         artifact thumbnail
+assets/models/    built-in avatars, not committed (see below)
 ```
 
 ## Development
@@ -57,4 +59,6 @@ Edit files in `js/src/`, not `js/app.js`.
 
 ## VRM models
 
-No models are included. Users upload their own `.vrm` at runtime. The file is stored only in that browser's IndexedDB. Respect each model's license (the VRM meta shows it in the app). Do not commit models whose license forbids redistribution.
+The built-in avatars Irelin and Krisna are **not** in this repository: their VRM license is "OnlyAuthor" with redistribution prohibited. In the Claude artifact they are served as private artifact assets (`/_blob/...`). For a self-hosted copy, put the files at `assets/models/irelin.vrm` and `assets/models/krisna.vrm` (git-ignored). Without them the app falls back to the 2D avatar.
+
+Apart from those, Users upload their own `.vrm` at runtime. The file is stored only in that browser's IndexedDB. Respect each model's license (the VRM meta shows it in the app). Do not commit models whose license forbids redistribution.

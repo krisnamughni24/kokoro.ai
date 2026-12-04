@@ -93,16 +93,27 @@ const idbDel = k => idbDo('kokoro', 'readwrite', s => s.delete(k)).catch(() => {
 
 /* ---------- settings & state ---------- */
 const DEF = {
-  name: 'Nara', nick: '', preset: 'ceria', ceria: 80, santai: 80, humor: 65, semangat: 75,
+  name: 'Irelin', nick: '', preset: 'ceria', ceria: 80, santai: 80, humor: 65, semangat: 75,
   lang: 'id', mode: 'santai', voiceOn: true, voice: 'airy', rate: 1,
   bg: 'malam', fx: 'none', frame: 'upper', light: 1, arm: 1.22, motion: 1, follow: true,
   breakMin: 45, hair: 0, eye: 0, style: 'long', acc: 'phones', mark: true, onboarded: false,
-  gender: 'perempuan', engine: 'claude', devVoice: '', pitch: 1, mouth: 0.7, subs: 'kalimat', transcript: false
+  gender: 'perempuan', engine: 'claude', devVoice: '', pitch: 1, mouth: 0.7, subs: 'kalimat', transcript: false,
+  avatar: 'bawaan' // 'bawaan' = built-in VRM per gender, 'custom' = user's uploaded VRM, '2d' = drawn avatar
 };
 const S = Object.assign({}, DEF, LS.get('settings', {}));
 if (typeof S.bg === 'number') S.bg = ['malam', 'senja', 'langit', 'hutan', 'hijau'][S.bg] || 'malam';
 if (S.gender !== 'laki') S.gender = 'perempuan';
-const DEFAULT_NAMES = { perempuan: 'Nara', laki: 'Raka' };
+const DEFAULT_NAMES = { perempuan: 'Irelin', laki: 'Krisna' };
+// Migrate the old default names to the built-in models' names.
+if (S.name === 'Nara') S.name = 'Irelin';
+if (S.name === 'Raka') S.name = 'Krisna';
+if (!['bawaan', 'custom', '2d'].includes(S.avatar)) S.avatar = 'bawaan';
+// Built-in 3D models, one per character gender. Sources are tried in order:
+// the Claude artifact's asset blob first, then the repo path for self-hosted copies.
+const BUILTIN = {
+  perempuan: { name: 'Irelin', files: ['/_blob/23831bbdda735bcae6235af0d5850867', 'assets/models/irelin.vrm'] },
+  laki: { name: 'Krisna', files: ['/_blob/622e3ebe4726879e49b73c1b611793d3', 'assets/models/krisna.vrm'] }
+};
 const nick = () => (S.nick || '').trim() || 'kamu';
 
 const FREE_BG = ['malam', 'senja', 'langit', 'hutan', 'hijau', 'custom'];

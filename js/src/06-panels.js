@@ -110,11 +110,15 @@ function renderStudio() {
   const el = $('studioBody'); if (!el) return;
   keepFields(['sName', 'sNick'], () => {
     el.innerHTML = `
-    <div class="card"><h3>${ic('cube', 18)}Model 3D</h3>
-      ${vrm ? '' : `<p class="d">Format .vrm (VRM 0.x atau 1.0), termasuk ekspor VRoid Studio. Model hanya tersimpan di browser ini.</p>`}
+    <div class="card"><h3>${ic('cube', 18)}Avatar</h3>
+      <div class="chips" id="sAvatar">
+        <button type="button" data-av="bawaan" aria-pressed="${S.avatar === 'bawaan'}">3D ${esc(BUILTIN[S.gender].name)}</button>
+        ${hasCustom ? `<button type="button" data-av="custom" aria-pressed="${S.avatar === 'custom'}">Model saya</button>` : ''}
+        <button type="button" data-av="2d" aria-pressed="${S.avatar === '2d'}">2D</button></div>
+      <p class="d" style="margin-top:8px">${S.avatar === 'bawaan' ? `Model bawaan ikut jenis karakter: Irelin untuk perempuan, Krisna untuk laki-laki.` : S.avatar === 'custom' ? 'Model unggahanmu, hanya tersimpan di browser ini.' : 'Avatar gambar ringan, cocok untuk perangkat lambat.'}</p>
       <div id="metaSlot"></div>
-      <div class="row" style="margin-top:10px"><button class="btn sm pri" type="button" id="stUp">${ic('upload', 16)}${vrm ? 'Ganti model' : 'Unggah .vrm'}</button>${vrm ? `<button class="btn sm" type="button" id="stRm">Kembali ke avatar 2D</button>` : ''}</div>
-      ${vrm ? '' : `<p class="note" style="margin-top:10px">Tips VRoid Studio: Kamera/Ekspor → Ekspor VRM. Turunkan tekstur ke 1024 agar ringan di ponsel.</p>`}</div>
+      <div class="row" style="margin-top:10px"><button class="btn sm pri" type="button" id="stUp">${ic('upload', 16)}${hasCustom ? 'Ganti model saya' : 'Unggah .vrm sendiri'}</button>${hasCustom ? `<button class="btn sm" type="button" id="stRm">Hapus model saya</button>` : ''}</div>
+      <p class="note" style="margin-top:10px">Format .vrm (VRM 0.x atau 1.0), termasuk ekspor VRoid Studio. Turunkan tekstur ke 1024 agar ringan di ponsel.</p></div>
     <div class="card"><h3>${ic('user', 18)}Karakter</h3>
       <div class="fld">Jenis karakter<div class="chips" id="sGender"><button type="button" data-gd="perempuan" aria-pressed="${!isBoy()}">Perempuan</button><button type="button" data-gd="laki" aria-pressed="${isBoy()}">Laki-laki</button></div></div>
       <label class="fld">Nama karakter<input type="text" id="sName" maxlength="24" value="${esc(S.name)}"></label>
@@ -136,7 +140,7 @@ function renderStudio() {
       <div class="rng"><span>Lengan terbuka</span><input type="range" id="sArm" min="0.95" max="1.45" step="0.01" value="${S.arm}" aria-label="Posisi lengan"><span>Lengan rapat</span></div>
       <p class="note">Geser lengan kalau tangan menembus badan atau rok model.</p>
       <label class="chk"><input type="checkbox" id="sFollow" ${S.follow ? 'checked' : ''}> Mata dan kepala mengikuti kursor</label></div>
-    ${vrm ? '' : `<div class="card"><h3>${ic('smile', 18)}Avatar 2D bawaan</h3><p class="d">Dipakai selama belum ada model VRM.</p>
+    ${vrm ? '' : `<div class="card"><h3>${ic('smile', 18)}Avatar 2D bawaan</h3><p class="d">Dipakai saat avatar 2D dipilih atau model 3D belum termuat.</p>
       <div class="fld">Warna rambut<div class="sw" id="swHair">${HAIRS.map((h, i) => `<button type="button" data-i2="${i}" style="background:${h[0]}" aria-pressed="${S.hair === i}" aria-label="Rambut ${i + 1}"></button>`).join('')}</div></div>
       <div class="fld">Warna mata<div class="sw" id="swEye">${EYES.map((c, i) => `<button type="button" data-i2="${i}" style="background:${c}" aria-pressed="${S.eye === i}" aria-label="Mata ${i + 1}"></button>`).join('')}</div></div>
       <label class="fld">Gaya rambut<select id="sStyle">${Object.entries(isBoy() ? BOY_STYLES : GIRL_STYLES).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
@@ -208,4 +212,5 @@ function applyGender(g) {
   if (g === 'perempuan' && S.hair === 3) S.hair = 0;
   S.devVoice = '';
   saveSettings();
+  if (S.avatar === 'bawaan') syncAvatar();
 }
