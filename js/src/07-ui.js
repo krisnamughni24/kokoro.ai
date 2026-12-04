@@ -176,6 +176,9 @@ function wire() {
   $('histBtn').onclick = () => setHist(true);
   $('histClose').onclick = () => setHist(false);
   $('modeBtn').onclick = cycleMode;
+  $('btnFace').onclick = faceToggle;
+  $('camClose').onclick = faceStop;
+  document.addEventListener('visibilitychange', () => { if (document.hidden && FT.on) faceStop(); });
   qsa('[data-closesheet]').forEach(b => { b.onclick = () => switchTab('chat'); });
   $('txt').addEventListener('focus', () => { if (isMob()) { document.body.classList.add('typing'); mobLayout(); } });
   $('txt').addEventListener('blur', () => { setTimeout(() => { if (document.activeElement !== $('txt')) { document.body.classList.remove('typing'); mobLayout(); } }, 120); });
@@ -295,6 +298,7 @@ function wire() {
     if (b.dataset.gd) { applyGender(b.dataset.gd); renderHeader(); renderModes(); renderChat(); renderStudio(); draw2d(); toast(isBoy() ? 'Karakter laki-laki' : 'Karakter perempuan', 'user'); return; }
     if (b.dataset.en) { S.engine = b.dataset.en; saveSettings(); renderVoiceCard(); return; }
     if (b.id === 'stRm') return removeModel();
+    if (b.id === 'sFace') return faceToggle();
     if (b.dataset.av) return setAvatar(b.dataset.av);
     if (b.dataset.p) { applyPreset(b.dataset.p); saveSettings(); qsa('#sPreset button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); qsa('#sliders input').forEach(i => { i.value = S[i.dataset.k]; }); return; }
     if (b.id === 'sVoiceTest') { const t = tpl('Halo {nick}, ini suaraku. Enak didengar?'); say(t, 'senang', 'miring_kepala'); return; }
@@ -323,6 +327,7 @@ function wire() {
     if (map[t.id]) { S[map[t.id]] = t.id === 'sBreak' ? +t.value : t.value; }
     else if (t.id === 'sVoiceOn') { S.voiceOn = t.checked; updateMuteBtn(); if (!S.voiceOn) stopSpeech(); }
     else if (t.id === 'sFollow') S.follow = t.checked;
+    else if (t.id === 'sCamPrev') { FT.preview = t.checked; $('camPrev').hidden = !(FT.on && FT.preview); return; }
     else if (t.id === 'sDevVoice') { S.devVoice = t.value; saveSettings(); renderVoiceCard(); return; }
     else return;
     saveSettings();

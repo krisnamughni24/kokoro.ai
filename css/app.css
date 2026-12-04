@@ -342,6 +342,12 @@ input[type=range]{accent-color:var(--pink);width:100%;min-height:30px}
   .gal{grid-template-columns:1fr 1fr}
 }
 
+/* webcam preview for face tracking (mirrored like a mirror) */
+.campv{position:absolute;left:14px;top:88px;z-index:6;width:132px;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:#000;border:2px solid #ffffff55;box-shadow:0 8px 24px #0006}
+.campv video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+.campv button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:#0009;color:#fff;display:grid;place-items:center}
+.dock button#btnFace[aria-pressed=true]{background:var(--aqua);color:#fff}
+
 /* ---------- phone: one screen, no page scroll ----------
    Stage fills the screen behind a floating header, a right-hand tool rail and the floating chat.
    Other tabs (and the chat history) open as bottom sheets; the stage shrinks to the space above them. */
@@ -376,6 +382,8 @@ input[type=range]{accent-color:var(--pink);width:100%;min-height:30px}
   .hud{top:calc(96px + env(safe-area-inset-top));bottom:auto;right:10px}
   body.sheet .hud{top:calc(56px + env(safe-area-inset-top))}
   .vrmhint,.tscript{display:none!important}
+  .campv{left:10px;right:auto;top:calc(96px + env(safe-area-inset-top));width:84px}
+  body.sheet .campv{top:calc(56px + env(safe-area-inset-top));width:64px}
   #av2d{width:92%;height:70%}
   body.mob:not(.sheet):not(.typing):not(.live) #av2d{bottom:24%;height:62%}
 

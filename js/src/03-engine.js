@@ -281,7 +281,7 @@ const RATE = k => k.startsWith('head') || k.startsWith('neck') ? 14 : /\.(hz|hx|
 function bodyTick(dt) {
   const A = clamp(Number(S.motion) || 1, 0.2, 1.6);
   const P = restPose();
-  idleLayer(P, tAcc, dt, A); listenLayer(P, tAcc); talkLayer(P, tAcc, dt, A); activityLayer(P, tAcc); gestureLayer(P);
+  idleLayer(P, tAcc, dt, A); listenLayer(P, tAcc); talkLayer(P, tAcc, dt, A); activityLayer(P, tAcc); gestureLayer(P); faceLayer(P);
   if (emotion === 'sedih') { P['head.x'] += 0.1; P['spine.x'] += 0.04; P['L.sh'] -= 0.04; P['R.sh'] -= 0.04; }
   if (emotion === 'senang') { P['chest.x'] -= 0.03; P['head.x'] -= 0.03; }
   if (emotion === 'marah') { P['head.x'] += 0.06; P['L.curl'] += 0.8; P['R.curl'] += 0.8; }
@@ -317,7 +317,8 @@ function applyBones() {
     const tc = Math.min(1.6, 0.6 + c * 0.4);
     setRot(n + 'ThumbMetacarpal', 0, side * 0.25 * tc, side * 0.1); setRot(n + 'ThumbProximal', 0, side * 0.2 * tc, 0); setRot(n + 'ThumbDistal', 0, side * 0.25 * tc, 0);
   }
-  if (lookTarget) lookTarget.position.set((S.follow ? ptr.x * 0.4 : 0) + cur.eyeX * 0.3, (S.follow ? -ptr.y * 0.3 : 0) + cur.eyeY * 0.3, 0);
+  const fol = S.follow && !faceActive();
+  if (lookTarget) lookTarget.position.set((fol ? ptr.x * 0.4 : 0) + cur.eyeX * 0.3, (fol ? -ptr.y * 0.3 : 0) + cur.eyeY * 0.3, 0);
 }
 function apply2d() {
   const el = $('av2d'); if (!el) return;
@@ -336,12 +337,21 @@ function faceTick(dt) {
     if (tg.happy) { tg.relaxed = Math.max(tg.relaxed, tg.happy * 0.55); tg.happy *= 0.4; }
     tg.surprised *= 0.5;
   }
+  faceExpr(tg);
   for (const k in tg) { ex[k] += (tg[k] - ex[k]) * Math.min(1, dt * 6); em.setValue(k, ex[k]); }
-  nextBlink -= dt;
-  if (nextBlink <= 0) { blinkV = 1; nextBlink = 2 + Math.random() * 3.5; }
-  blinkV = Math.max(0, blinkV - dt * 7);
-  em.setValue('blink', ex.happy > 0.5 || ex.relaxed > 0.5 ? 0 : Math.sin(blinkV * Math.PI));
-  const mt = mouthTargets();
+  if (faceActive()) {
+    // Mirror: the user's left eye drives the avatar's right eye.
+    em.setValue('blink', 0);
+    em.setValue('blinkRight', clamp((FT.v.blinkL - 0.15) * 1.4, 0, 1));
+    em.setValue('blinkLeft', clamp((FT.v.blinkR - 0.15) * 1.4, 0, 1));
+  } else {
+    nextBlink -= dt;
+    if (nextBlink <= 0) { blinkV = 1; nextBlink = 2 + Math.random() * 3.5; }
+    blinkV = Math.max(0, blinkV - dt * 7);
+    em.setValue('blink', ex.happy > 0.5 || ex.relaxed > 0.5 ? 0 : Math.sin(blinkV * Math.PI));
+    em.setValue('blinkLeft', 0); em.setValue('blinkRight', 0);
+  }
+  const mt = faceActive() && !speaking ? faceMouth() : mouthTargets();
   for (const k of ['aa', 'ih', 'ou', 'ee', 'oh']) { const rate = mt[k] > ex[k] ? 24 : 14; ex[k] += (mt[k] - ex[k]) * Math.min(1, dt * rate); em.setValue(k, ex[k]); }
 }
 
@@ -350,6 +360,7 @@ let lastFrame = performance.now(), secAcc = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now; tAcc += dt;
   lipFrame(dt);
+  faceFrame(dt);
   bodyTick(dt);
   if (vrm) { faceTick(dt); vrm.update(dt); }
   if (renderer) { controls.update(); renderer.render(scene, camera); }

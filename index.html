@@ -46,6 +46,7 @@
       <b id="pName">Irelin</b>
       <span class="pstat"><i class="sdot" id="sdot"></i><span id="emoTxt">netral</span><button class="pstop" id="plateStop" type="button" hidden title="Hentikan suara" aria-label="Hentikan suara"><span data-i="stop" data-s="12"></span></button></span>
     </div>
+    <div class="campv" id="camPrev" hidden><video id="camVid" playsinline muted></video><button type="button" id="camClose" aria-label="Matikan kamera"><span data-i="x" data-s="14"></span></button></div>
     <div class="tscript" id="tscript" hidden aria-label="Transkrip obrolan"></div>
     <div class="hud" id="hud" hidden></div>
     <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -67,6 +68,7 @@
       <button type="button" data-pop="popG" aria-expanded="false"><span data-i="hand"></span><span class="dl">Gestur</span></button>
       <button type="button" data-pop="popT" aria-expanded="false"><span data-i="cc"></span><span class="dl">Teks</span></button>
       <button type="button" id="btnFrame"><span data-i="frame"></span><span class="dl" id="frameLbl">Setengah</span></button>
+      <button type="button" id="btnFace" aria-pressed="false" title="Ikuti wajah lewat webcam"><span data-i="face"></span><span class="dl">Wajah</span></button>
       <button type="button" id="btnPhoto"><span data-i="camera"></span><span class="dl">Foto</span></button>
       <button type="button" id="btnMute" aria-pressed="true"><span data-i="volume" id="muteIc"></span><span class="dl">Suara</span></button>
       <button type="button" id="btnFull" title="Layar penuh"><span data-i="full"></span><span class="dl">Penuh</span></button>

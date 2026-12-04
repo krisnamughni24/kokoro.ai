@@ -42,6 +42,7 @@ const ICONS = {
   refresh: '<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
+  face: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
   play: '<path d="M7 5l12 7-12 7z"/>',

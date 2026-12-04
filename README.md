@@ -12,6 +12,8 @@ An AI companion ("personal buddy") for the web with VTuber-style avatars. Chat w
 - **Subtitles and transcript**: subtitles per sentence, full, or hidden, plus an on-stage transcript.
 - **Activities**: mood check-in, quiz, guess-the-word, Pomodoro focus, guided breathing, journal with an AI draft, reminders and memory.
 - **Progression**: XP, levels, streaks, coins and daily missions. Coins unlock scenes and items in the Studio.
+- **Face tracking (webcam)**: MediaPipe Face Landmarker mirrors your head turn, nod and tilt, per-eye blinks, mouth and smile/brow cues onto the avatar. It runs fully in the browser; video never leaves the device.
+- **Phone layout**: one screen with no page scroll. Floating chat over the stage, tool rail, and bottom sheets for activities, journal, studio and chat history.
 - **Photo mode, live mode and fullscreen**: live mode gives a clean stage for streaming or recording.
 - **Indonesian UI** with light and dark themes and a responsive layout down to phones.
 
@@ -29,7 +31,11 @@ Kokoro.AI is a static page (no build framework, no backend) designed to run as a
 
 Each viewer uses their own Claude account, so no API key is stored anywhere in this repo. Outside that runtime (for example opened from a plain web server), the app still loads: it falls back to local replies, the device voice and `localStorage`/IndexedDB persistence.
 
-Libraries are loaded from jsDelivr through an import map: `three@0.186.1` and `@pixiv/three-vrm@3.5.5`.
+Libraries are loaded from jsDelivr through an import map: `three@0.186.1` and `@pixiv/three-vrm@3.5.5`. Face tracking lazy-loads `@mediapipe/tasks-vision@1.2.3` from jsDelivr and the `face_landmarker.task` model from Google's MediaPipe model storage only when the user turns the camera on.
+
+### Face tracking and hosting
+
+The Claude artifact preview blocks the camera, so face tracking only works on a self-hosted copy served over HTTPS (for example Vercel). The browser asks for camera permission; the stream stops when the user turns it off or leaves the tab.
 
 > To host this as a standalone public site with real AI replies, put a small server-side proxy in front of the model API and keep the API key on the server. Never ship a key in client code.
 

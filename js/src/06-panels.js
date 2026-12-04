@@ -151,7 +151,7 @@ function renderStudio() {
     <div class="card"><h3>${ic('moon', 18)}Batas sehat</h3>
       <label class="fld">Ingatkan istirahat setelah<select id="sBreak"><option value="0">Mati</option><option value="30">30 menit</option><option value="45">45 menit</option><option value="60">60 menit</option><option value="90">90 menit</option></select></label>
       <p class="note">${esc(S.name)} adalah AI. Untuk masalah berat, bicarakan juga dengan orang terdekat atau tenaga profesional.</p></div>
-    <div class="card"><h3>${ic('camera', 18)}Ikuti wajah (webcam)</h3><p class="note">Pratinjau artifact memblokir kamera, jadi pelacakan wajah belum bisa berjalan di sini. Fitur ini butuh versi Kokoro.AI yang di-deploy sendiri, misalnya di Vercel dengan MediaPipe.</p></div>`;
+    <div class="card" id="faceCard">${faceCardHTML()}</div>`;
   });
   if (vrm) $('metaSlot').appendChild(metaBox());
   S.style = styleFor(S.gender, S.style);
