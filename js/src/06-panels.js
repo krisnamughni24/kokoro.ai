@@ -13,6 +13,9 @@ function switchTab(t) {
   qsa('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
   qsa('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
   if (t === 'chat') scrollChat();
+  document.body.dataset.tab = t;
+  if (t !== 'chat') document.body.classList.remove('hist');
+  mobLayout();
 }
 
 /* ---------- journal tab ---------- */

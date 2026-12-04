@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Kokoro.AI</title>
 <link rel="artifact-thumbnail" href="thumb.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e94a78%22/%3E%3Cstop offset=%221%22 stop-color=%22%237d6cf5%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2218%22 fill=%22url(%23g)%22/%3E%3Cpath d=%22M32 50s-15-9.5-15-21a8.5 8.5 0 0 1 15-5.4A8.5 8.5 0 0 1 47 29c0 11.5-15 21-15 21z%22 fill=%22%23fff%22/%3E%3C/svg%3E">
@@ -91,6 +91,8 @@
     </div>
 
     <div class="pane on" id="p-chat" role="tabpanel" aria-labelledby="tab-chat">
+      <div class="shh"><i class="grab" aria-hidden="true"></i><b>Riwayat obrolan</b><button class="ibtn" type="button" id="histClose" aria-label="Tutup riwayat"><span data-i="x"></span></button></div>
+      <button class="histbtn" type="button" id="histBtn"><span data-i="up" data-s="14"></span><span id="histTxt">Riwayat</span></button>
       <div class="chathead">
         <div class="seg" id="modeSeg" role="radiogroup" aria-label="Mode obrolan"></div>
         <button class="ibtn" type="button" id="btnNewChat" title="Mulai obrolan baru"><span data-i="refresh"></span></button>
@@ -98,19 +100,20 @@
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <div class="sug" id="sug"></div>
       <form class="inp" id="form">
+        <button type="button" class="modebtn" id="modeBtn" title="Ganti mode obrolan"><span id="modeTxt">Santai</span><span data-i="down" data-s="14"></span></button>
         <textarea id="txt" rows="1" placeholder="Ketik pesan…" aria-label="Pesan"></textarea>
         <button type="button" class="btn ibig" id="mic" title="Bicara (dikte)" hidden><span data-i="mic"></span></button>
         <button type="submit" class="btn pri ibig" id="send" title="Kirim"><span data-i="send"></span></button>
       </form>
     </div>
 
-    <div class="pane" id="p-act" role="tabpanel" aria-labelledby="tab-act">
+    <div class="pane" id="p-act" role="tabpanel" aria-labelledby="tab-act"><div class="shh"><i class="grab" aria-hidden="true"></i><b>Aktivitas</b><button class="ibtn" type="button" data-closesheet aria-label="Tutup aktivitas"><span data-i="x"></span></button></div>
       <div class="scroll" id="actHome"></div>
       <div class="scroll" id="actView" hidden></div>
     </div>
 
-    <div class="pane" id="p-jur" role="tabpanel" aria-labelledby="tab-jur"><div class="scroll" id="jurBody"></div></div>
-    <div class="pane" id="p-studio" role="tabpanel" aria-labelledby="tab-studio"><div class="scroll" id="studioBody"></div></div>
+    <div class="pane" id="p-jur" role="tabpanel" aria-labelledby="tab-jur"><div class="shh"><i class="grab" aria-hidden="true"></i><b>Jurnal</b><button class="ibtn" type="button" data-closesheet aria-label="Tutup jurnal"><span data-i="x"></span></button></div><div class="scroll" id="jurBody"></div></div>
+    <div class="pane" id="p-studio" role="tabpanel" aria-labelledby="tab-studio"><div class="shh"><i class="grab" aria-hidden="true"></i><b>Studio</b><button class="ibtn" type="button" data-closesheet aria-label="Tutup studio"><span data-i="x"></span></button></div><div class="scroll" id="studioBody"></div></div>
   </aside>
 </main>
 

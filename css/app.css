@@ -341,3 +341,108 @@ input[type=range]{accent-color:var(--pink);width:100%;min-height:30px}
   .stats{grid-template-columns:repeat(2,1fr)}
   .gal{grid-template-columns:1fr 1fr}
 }
+
+/* ---------- phone: one screen, no page scroll ----------
+   Stage fills the screen behind a floating header, a right-hand tool rail and the floating chat.
+   Other tabs (and the chat history) open as bottom sheets; the stage shrinks to the space above them. */
+.shh,.histbtn,.modebtn{display:none}
+@media (max-width:760px){
+  :root{--navh:calc(62px + env(safe-area-inset-bottom));--sheeth:58dvh}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{position:fixed;inset:0}
+  .app{display:block;height:auto}
+
+  /* floating header */
+  .top{position:fixed;top:0;left:0;right:0;height:calc(54px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 10px 0;background:linear-gradient(#0a0c30b0,#0a0c3000);border:0;z-index:30;gap:6px;color:#fff}
+  .top .logo{width:36px;height:36px;font-size:17px;border-radius:11px}
+  .top .bname,.top #btnUpload{display:none}
+  .top .pill{background:#ffffff24;border:1px solid #ffffff38;color:#fff;backdrop-filter:blur(10px);min-height:40px;padding:3px 12px 3px 3px}
+  .top .pill .pav{width:32px;height:32px}
+  .top .ptxt b{color:#fff;font-size:14px}
+  .top .ptxt small{display:block;color:#ffffffcc;font-size:11px}
+  .top .chip{background:#ffffff24;border:1px solid #ffffff38;color:#fff;min-height:34px;padding:0 9px;backdrop-filter:blur(10px)}
+  .top #btnLive{min-height:38px;width:38px;padding:0;border-radius:12px}
+
+  /* stage */
+  .stage{position:fixed;left:0;right:0;top:0;bottom:var(--navh);height:auto;min-height:0;z-index:1;transition:bottom .25s ease}
+  body.sheet .stage{bottom:calc(var(--navh) + var(--sheeth))}
+  body.typing .stage{bottom:0}
+  .stage::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(transparent 55%,#0a0c3099)}
+  body.sheet .stage::after{display:none}
+  .plate{top:calc(58px + env(safe-area-inset-top));left:10px;padding:4px 10px;border-radius:999px}
+  .plate b{display:none}
+  .pstat{margin:0;font-size:12px}
+  .toasts{top:calc(98px + env(safe-area-inset-top));width:calc(100% - 24px)}
+  .hud{top:calc(96px + env(safe-area-inset-top));bottom:auto;right:10px}
+  body.sheet .hud{top:calc(56px + env(safe-area-inset-top))}
+  .vrmhint,.tscript{display:none!important}
+  #av2d{width:92%;height:70%}
+  body.mob:not(.sheet):not(.typing):not(.live) #av2d{bottom:24%;height:62%}
+
+  /* tool rail */
+  .dock{left:auto;right:8px;top:calc(110px + env(safe-area-inset-top));bottom:auto;transform:none;flex-direction:column;gap:8px;background:transparent;border:0;padding:0;backdrop-filter:none}
+  .dock button{min-width:0;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:#0b0d33a8;border:1px solid #ffffff2e;backdrop-filter:blur(6px)}
+  .dock .dl{display:none}
+  .dock #btnFrame,.dock #btnFull{display:none}
+  body.sheet .dock,body.typing .dock{display:none}
+  .pop{left:10px;right:62px;width:auto;top:calc(104px + env(safe-area-inset-top));bottom:auto;transform:none;max-height:calc(100% - 140px);overflow:auto}
+  .sub2{display:none!important}
+  body.sheet:not(.hist) .sub2[style*="block"]{display:block!important;bottom:8px;font-size:13.5px;width:calc(100% - 20px);padding:8px 40px 8px 12px;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+  /* bottom nav */
+  .side{position:fixed;inset:0;z-index:20;background:transparent;border:0;pointer-events:none;display:block;height:auto;min-height:0}
+  .tabs{position:fixed;left:0;right:0;bottom:0;height:var(--navh);padding:6px 6px env(safe-area-inset-bottom);background:var(--panel);border-top:1px solid var(--line);border-bottom:0;pointer-events:auto;z-index:26;gap:2px}
+  .tabs button{min-height:0;font-size:11.5px;border-radius:12px}
+  .tabs button[aria-selected=true]{background:transparent}
+  body.typing .tabs{display:none}
+
+  /* panes become sheets */
+  .pane{position:fixed;left:0;right:0;bottom:var(--navh);height:var(--sheeth);background:var(--panel);border-radius:24px 24px 0 0;box-shadow:0 -12px 40px #0a0c3040;pointer-events:auto;z-index:24}
+  .shh{display:flex;align-items:center;gap:8px;padding:16px 14px 6px 18px;position:relative;flex:none}
+  .shh b{flex:1;font:800 18px var(--fh)}
+  .shh .grab{position:absolute;top:6px;left:50%;width:40px;height:5px;border-radius:3px;background:var(--line);transform:translateX(-50%)}
+  .pane .scroll{padding:6px 14px 16px}
+
+  /* chat pane: floating over the stage */
+  #p-chat{height:auto;max-height:calc(100% - var(--navh) - 150px);background:transparent;box-shadow:none;border-radius:0;justify-content:flex-end}
+  body.typing #p-chat{bottom:0}
+  #p-chat .shh,#p-chat .chathead{display:none}
+  .histbtn{display:inline-flex;align-self:flex-start;align-items:center;gap:4px;margin:0 0 6px 12px;min-height:30px;padding:0 11px;border:0;border-radius:999px;background:#0b0d33a6;color:#fff;font-size:12.5px;font-weight:600}
+  #p-chat .msgs{flex:none;overflow:hidden;padding:0 64px 8px 12px;gap:8px;justify-content:flex-end}
+  #p-chat .msgs>:not(:nth-last-child(-n+2)){display:none}
+  #p-chat .mav,#p-chat .mact{display:none}
+  #p-chat .mrow{max-width:100%}
+  #p-chat .mrow.a .m{background:color-mix(in srgb,var(--panel) 93%,transparent);box-shadow:0 8px 24px #0a0c3040;font-size:14.5px;max-height:28dvh;overflow:auto}
+  #p-chat .mrow.u .m{font-size:14px}
+  #p-chat .mnote{background:color-mix(in srgb,var(--panel) 88%,transparent);border-style:solid}
+  #p-chat .sug{padding:0 12px 8px}
+  #p-chat .sug button{background:#ffffff26;border-color:#ffffff45;color:#fff;backdrop-filter:blur(6px)}
+  body.typing #p-chat .sug,body.typing .histbtn{display:none}
+  #p-chat .inp{margin:0 10px 10px;padding:5px;gap:6px;align-items:center;background:var(--panel);border-radius:26px;box-shadow:0 10px 30px #0a0c3055}
+  #p-chat .inp textarea{min-height:42px;max-height:96px;border:0;background:transparent;padding:10px 4px;outline:0}
+  #p-chat .inp:focus-within{box-shadow:0 0 0 2px var(--vio),0 10px 30px #0a0c3055}
+  #p-chat .inp .ibig{min-width:42px;width:42px;min-height:42px;border-radius:50%;padding:0}
+  .modebtn{display:inline-flex;align-items:center;gap:2px;flex:none;min-height:38px;padding:0 8px 0 12px;border:0;border-radius:19px;background:var(--panel2);color:var(--vio);font-weight:700;font-size:13px}
+
+  /* chat history sheet */
+  body.hist #p-chat{height:var(--sheeth);max-height:none;background:var(--panel);box-shadow:0 -12px 40px #0a0c3040;border-radius:24px 24px 0 0}
+  body.hist #p-chat .shh,body.hist #p-chat .chathead{display:flex}
+  body.hist .histbtn{display:none}
+  body.hist #p-chat .msgs{flex:1;overflow-y:auto;padding:4px 14px 10px}
+  body.hist #p-chat .msgs>*{display:flex}
+  body.hist #p-chat .mav,body.hist #p-chat .mact{display:flex}
+  body.hist #p-chat .mrow.a .m{background:var(--panel2);box-shadow:none;max-height:none}
+  body.hist #p-chat .sug button{background:var(--panel);border-color:var(--line);color:var(--mut);backdrop-filter:none}
+  body.hist #p-chat .inp{box-shadow:none;background:var(--panel2)}
+  body.hist .modebtn{background:var(--panel)}
+  body.hist.typing #p-chat{height:auto;top:calc(40dvh)}
+
+  /* open popover or onboarding hides the floating chat so nothing overlaps */
+  body:has(.pop:not([hidden])) #p-chat:not(.x){visibility:hidden}
+
+  /* live mode keeps the whole screen for the stage */
+  body.live .stage{bottom:0}
+  body.live .side{display:none}
+  body.live .livebar{bottom:calc(14px + env(safe-area-inset-bottom))}
+  body.live .dock{display:none}
+}

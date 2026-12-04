@@ -51,7 +51,7 @@ function setupCaps() {
   Promise.all([use('db'), use('user')]).then(([db, user]) => initSync(db, user));
 }
 async function boot() {
-  fillIcons(); ensureDay(); wire(); renderAll();
+  fillIcons(); ensureDay(); wire(); document.body.dataset.tab = 'chat'; renderAll(); mobLayout();
   new ResizeObserver(() => { drawBg(); fxResize(); resizeGL(); }).observe($('stage'));
   requestAnimationFrame(t => { lastFrame = t; requestAnimationFrame(frame); });
   connectCaps();

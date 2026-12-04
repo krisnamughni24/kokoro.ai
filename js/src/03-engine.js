@@ -31,7 +31,14 @@ function initScene() {
 function resizeGL() {
   if (!renderer) return;
   const r = $('gl').getBoundingClientRect(); if (!r.width) return;
-  renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+  renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height;
+  applyViewShift(r.width, r.height);
+  camera.updateProjectionMatrix();
+}
+/* On phones the floating chat covers the lower stage, so shift the rendered image up to keep the face clear. */
+function applyViewShift(w, h) {
+  const k = mobChatView() ? 0.2 : 0;
+  if (k) camera.setViewOffset(w, h, 0, h * k, w, h); else camera.clearViewOffset();
 }
 function bone(n) { return vrm && vrm.humanoid ? vrm.humanoid.getNormalizedBoneNode(n) : null; }
 let _e = null, _qq = null;
@@ -55,7 +62,7 @@ function frameCamera(mode) {
   if (mode === 'face') { lo = headY - (top - headY) * 0.35; hi = top; }
   else if (mode === 'full') { lo = bot; hi = top; }
   else { lo = hipY - (top - hipY) * 0.05; hi = top; }
-  const span = (hi - lo) * 1.18, ty = (hi + lo) / 2;
+  const span = (hi - lo) * 1.18 * (typeof mobChatView === 'function' && mobChatView() && mode !== 'face' ? 0.8 : 1), ty = (hi + lo) / 2;
   const vf = THREE.MathUtils.degToRad(camera.fov) / 2;
   const fit = Math.max(span / 2 / Math.tan(vf), span / 2 / (Math.tan(vf) * Math.max(0.6, camera.aspect)));
   controls.target.set(0, ty, 0);

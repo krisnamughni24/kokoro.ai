@@ -66,16 +66,17 @@ function renderChat() {
   const box = $('msgs'); box.replaceChildren();
   if (!chat.length) box.appendChild(bubbleEl({ r: 'a', t: tpl(`Hai {nick}! Aku {name}. Kita bisa ngobrol santai, curhat, atau belajar bareng. Cek juga tab Aktivitas untuk misi harian dan permainan.`), e: 'senang', ts: Date.now() }));
   chat.slice(-60).forEach(m => box.appendChild(bubbleEl(m)));
-  scrollChat(); renderTranscript();
+  scrollChat(); renderTranscript(); histLabel();
 }
 function addMsg(m) {
   m.ts = m.ts || Date.now();
   const wasEmpty = !chat.length;
   chat.push(m); saveChat();
-  if (wasEmpty) renderChat(); else { $('msgs').appendChild(bubbleEl(m)); scrollChat(); renderTranscript(); }
+  if (wasEmpty) renderChat(); else { $('msgs').appendChild(bubbleEl(m)); scrollChat(); renderTranscript(); histLabel(); }
 }
 function addNote(t, icn = 'sparkle', rid) { addMsg({ r: 'n', t, ic: icn, rid }); }
 function renderModes() {
+  $('modeTxt').textContent = (MODES[S.mode] || MODES.santai).label;
   $('modeSeg').innerHTML = Object.entries(MODES).map(([k, v]) => `<button type="button" role="radio" data-m="${k}" aria-checked="${S.mode === k}">${v.label}</button>`).join('');
   $('sug').innerHTML = (MODES[S.mode] || MODES.santai).sug.map(s => `<button type="button">${esc(s)}</button>`).join('');
   $('txt').placeholder = `Ketik pesan untuk ${S.name}…`;

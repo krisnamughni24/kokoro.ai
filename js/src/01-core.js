@@ -41,6 +41,8 @@ const ICONS = {
   wand: '<path d="M4 20L15 9M14 4v3M18 6h3M19 10l2 1M11 3l1 2"/><path d="M13 7l4 4"/>',
   refresh: '<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  up: '<path d="m6 15 6-6 6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
   play: '<path d="M7 5l12 7-12 7z"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',

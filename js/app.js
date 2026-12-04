@@ -41,6 +41,8 @@ const ICONS = {
   wand: '<path d="M4 20L15 9M14 4v3M18 6h3M19 10l2 1M11 3l1 2"/><path d="M13 7l4 4"/>',
   refresh: '<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  up: '<path d="m6 15 6-6 6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
   play: '<path d="M7 5l12 7-12 7z"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
@@ -583,7 +585,14 @@ function initScene() {
 function resizeGL() {
   if (!renderer) return;
   const r = $('gl').getBoundingClientRect(); if (!r.width) return;
-  renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+  renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height;
+  applyViewShift(r.width, r.height);
+  camera.updateProjectionMatrix();
+}
+/* On phones the floating chat covers the lower stage, so shift the rendered image up to keep the face clear. */
+function applyViewShift(w, h) {
+  const k = mobChatView() ? 0.2 : 0;
+  if (k) camera.setViewOffset(w, h, 0, h * k, w, h); else camera.clearViewOffset();
 }
 function bone(n) { return vrm && vrm.humanoid ? vrm.humanoid.getNormalizedBoneNode(n) : null; }
 let _e = null, _qq = null;
@@ -607,7 +616,7 @@ function frameCamera(mode) {
   if (mode === 'face') { lo = headY - (top - headY) * 0.35; hi = top; }
   else if (mode === 'full') { lo = bot; hi = top; }
   else { lo = hipY - (top - hipY) * 0.05; hi = top; }
-  const span = (hi - lo) * 1.18, ty = (hi + lo) / 2;
+  const span = (hi - lo) * 1.18 * (typeof mobChatView === 'function' && mobChatView() && mode !== 'face' ? 0.8 : 1), ty = (hi + lo) / 2;
   const vf = THREE.MathUtils.degToRad(camera.fov) / 2;
   const fit = Math.max(span / 2 / Math.tan(vf), span / 2 / (Math.tan(vf) * Math.max(0.6, camera.aspect)));
   controls.target.set(0, ty, 0);
@@ -1168,16 +1177,17 @@ function renderChat() {
   const box = $('msgs'); box.replaceChildren();
   if (!chat.length) box.appendChild(bubbleEl({ r: 'a', t: tpl(`Hai {nick}! Aku {name}. Kita bisa ngobrol santai, curhat, atau belajar bareng. Cek juga tab Aktivitas untuk misi harian dan permainan.`), e: 'senang', ts: Date.now() }));
   chat.slice(-60).forEach(m => box.appendChild(bubbleEl(m)));
-  scrollChat(); renderTranscript();
+  scrollChat(); renderTranscript(); histLabel();
 }
 function addMsg(m) {
   m.ts = m.ts || Date.now();
   const wasEmpty = !chat.length;
   chat.push(m); saveChat();
-  if (wasEmpty) renderChat(); else { $('msgs').appendChild(bubbleEl(m)); scrollChat(); renderTranscript(); }
+  if (wasEmpty) renderChat(); else { $('msgs').appendChild(bubbleEl(m)); scrollChat(); renderTranscript(); histLabel(); }
 }
 function addNote(t, icn = 'sparkle', rid) { addMsg({ r: 'n', t, ic: icn, rid }); }
 function renderModes() {
+  $('modeTxt').textContent = (MODES[S.mode] || MODES.santai).label;
   $('modeSeg').innerHTML = Object.entries(MODES).map(([k, v]) => `<button type="button" role="radio" data-m="${k}" aria-checked="${S.mode === k}">${v.label}</button>`).join('');
   $('sug').innerHTML = (MODES[S.mode] || MODES.santai).sug.map(s => `<button type="button">${esc(s)}</button>`).join('');
   $('txt').placeholder = `Ketik pesan untuk ${S.name}…`;
@@ -1675,6 +1685,9 @@ function switchTab(t) {
   qsa('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
   qsa('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
   if (t === 'chat') scrollChat();
+  document.body.dataset.tab = t;
+  if (t !== 'chat') document.body.classList.remove('hist');
+  mobLayout();
 }
 
 /* ---------- journal tab ---------- */
@@ -1941,10 +1954,41 @@ async function savePhoto() {
   }
 }
 
+/* ---------- phone layout: one screen, floating chat, bottom sheets ---------- */
+const MOB = matchMedia('(max-width: 760px)');
+const isMob = () => MOB.matches;
+// True when the stage is full height behind the floating chat (phone, chat tab, history closed, not live).
+const mobChatView = () => isMob() && (document.body.dataset.tab || 'chat') === 'chat' && !document.body.classList.contains('hist') && !document.body.classList.contains('live') && !document.body.classList.contains('typing');
+let mobLast = '';
+function mobLayout() {
+  const b = document.body;
+  b.classList.toggle('mob', isMob());
+  b.classList.toggle('sheet', isMob() && ((b.dataset.tab || 'chat') !== 'chat' || b.classList.contains('hist')));
+  // Reframe the model when the visible stage changes shape (full, sheet, typing).
+  const key = [isMob(), b.className, b.dataset.tab].join('|');
+  if (key === mobLast) return; mobLast = key;
+  const reframe = () => { resizeGL(); if (vrm && isMob()) frameCamera(b.classList.contains('sheet') || b.classList.contains('typing') ? 'face' : S.frame); };
+  requestAnimationFrame(reframe);
+  clearTimeout(mobLayout.t); mobLayout.t = setTimeout(reframe, 320); // again after the stage's height transition
+}
+function histLabel() {
+  const n = chat.filter(m => m.r !== 'n').length;
+  $('histTxt').textContent = n ? 'Riwayat · ' + n + ' pesan' : 'Riwayat';
+}
+function setHist(on) {
+  document.body.classList.toggle('hist', on); mobLayout();
+  if (on) requestAnimationFrame(scrollChat);
+}
+function cycleMode() {
+  const keys = Object.keys(MODES), i = keys.indexOf(S.mode);
+  S.mode = keys[(i + 1) % keys.length]; saveSettings(); renderModes();
+  toast('Mode ' + MODES[S.mode].label, 'chat');
+}
+
 /* ---------- live mode & fullscreen ---------- */
 let liveFs = false;
 function setLive(on) {
-  document.body.classList.toggle('live', on); closePops();
+  document.body.classList.toggle('live', on); closePops(); mobLayout();
   if (on) {
     const st = $('stage');
     if (st.requestFullscreen) st.requestFullscreen().then(() => { liveFs = true; }).catch(() => {});
@@ -2017,7 +2061,15 @@ function wire() {
   $('pill').onclick = () => { switchTab('act'); toast(`${titleFor(ST.level)} · ${ST.xp}/${needFor(ST.level)} XP ke level ${ST.level + 1}`, 'heart'); };
 
   // tabs
-  qsa('.tabs button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.t)));
+  qsa('.tabs button').forEach(b => b.addEventListener('click', () => switchTab(isMob() && b.dataset.t !== 'chat' && b.getAttribute('aria-selected') === 'true' ? 'chat' : b.dataset.t)));
+  // phone layout controls
+  MOB.addEventListener('change', mobLayout);
+  $('histBtn').onclick = () => setHist(true);
+  $('histClose').onclick = () => setHist(false);
+  $('modeBtn').onclick = cycleMode;
+  qsa('[data-closesheet]').forEach(b => { b.onclick = () => switchTab('chat'); });
+  $('txt').addEventListener('focus', () => { if (isMob()) { document.body.classList.add('typing'); mobLayout(); } });
+  $('txt').addEventListener('blur', () => { setTimeout(() => { if (document.activeElement !== $('txt')) { document.body.classList.remove('typing'); mobLayout(); } }, 120); });
 
   // stage
   const st = $('stage');
@@ -2193,6 +2245,8 @@ function wire() {
     if (e.key === 'Escape') {
       if (!$('mPhoto').hidden) { e.preventDefault(); $('mPhoto').hidden = true; return; }
       if (!$('popE').hidden || !$('popG').hidden || !$('popT').hidden) { e.preventDefault(); closePops(); return; }
+      if (isMob() && document.body.classList.contains('hist')) { e.preventDefault(); setHist(false); return; }
+      if (isMob() && document.body.dataset.tab && document.body.dataset.tab !== 'chat') { e.preventDefault(); switchTab('chat'); return; }
       if (document.body.classList.contains('live')) { e.preventDefault(); setLive(false); return; }
     }
     if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && $('mOnb').hidden) { e.preventDefault(); switchTab('chat'); $('txt').focus(); }
@@ -2251,7 +2305,7 @@ function setupCaps() {
   Promise.all([use('db'), use('user')]).then(([db, user]) => initSync(db, user));
 }
 async function boot() {
-  fillIcons(); ensureDay(); wire(); renderAll();
+  fillIcons(); ensureDay(); wire(); document.body.dataset.tab = 'chat'; renderAll(); mobLayout();
   new ResizeObserver(() => { drawBg(); fxResize(); resizeGL(); }).observe($('stage'));
   requestAnimationFrame(t => { lastFrame = t; requestAnimationFrame(frame); });
   connectCaps();

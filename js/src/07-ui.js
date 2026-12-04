@@ -63,10 +63,41 @@ async function savePhoto() {
   }
 }
 
+/* ---------- phone layout: one screen, floating chat, bottom sheets ---------- */
+const MOB = matchMedia('(max-width: 760px)');
+const isMob = () => MOB.matches;
+// True when the stage is full height behind the floating chat (phone, chat tab, history closed, not live).
+const mobChatView = () => isMob() && (document.body.dataset.tab || 'chat') === 'chat' && !document.body.classList.contains('hist') && !document.body.classList.contains('live') && !document.body.classList.contains('typing');
+let mobLast = '';
+function mobLayout() {
+  const b = document.body;
+  b.classList.toggle('mob', isMob());
+  b.classList.toggle('sheet', isMob() && ((b.dataset.tab || 'chat') !== 'chat' || b.classList.contains('hist')));
+  // Reframe the model when the visible stage changes shape (full, sheet, typing).
+  const key = [isMob(), b.className, b.dataset.tab].join('|');
+  if (key === mobLast) return; mobLast = key;
+  const reframe = () => { resizeGL(); if (vrm && isMob()) frameCamera(b.classList.contains('sheet') || b.classList.contains('typing') ? 'face' : S.frame); };
+  requestAnimationFrame(reframe);
+  clearTimeout(mobLayout.t); mobLayout.t = setTimeout(reframe, 320); // again after the stage's height transition
+}
+function histLabel() {
+  const n = chat.filter(m => m.r !== 'n').length;
+  $('histTxt').textContent = n ? 'Riwayat · ' + n + ' pesan' : 'Riwayat';
+}
+function setHist(on) {
+  document.body.classList.toggle('hist', on); mobLayout();
+  if (on) requestAnimationFrame(scrollChat);
+}
+function cycleMode() {
+  const keys = Object.keys(MODES), i = keys.indexOf(S.mode);
+  S.mode = keys[(i + 1) % keys.length]; saveSettings(); renderModes();
+  toast('Mode ' + MODES[S.mode].label, 'chat');
+}
+
 /* ---------- live mode & fullscreen ---------- */
 let liveFs = false;
 function setLive(on) {
-  document.body.classList.toggle('live', on); closePops();
+  document.body.classList.toggle('live', on); closePops(); mobLayout();
   if (on) {
     const st = $('stage');
     if (st.requestFullscreen) st.requestFullscreen().then(() => { liveFs = true; }).catch(() => {});
@@ -139,7 +170,15 @@ function wire() {
   $('pill').onclick = () => { switchTab('act'); toast(`${titleFor(ST.level)} · ${ST.xp}/${needFor(ST.level)} XP ke level ${ST.level + 1}`, 'heart'); };
 
   // tabs
-  qsa('.tabs button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.t)));
+  qsa('.tabs button').forEach(b => b.addEventListener('click', () => switchTab(isMob() && b.dataset.t !== 'chat' && b.getAttribute('aria-selected') === 'true' ? 'chat' : b.dataset.t)));
+  // phone layout controls
+  MOB.addEventListener('change', mobLayout);
+  $('histBtn').onclick = () => setHist(true);
+  $('histClose').onclick = () => setHist(false);
+  $('modeBtn').onclick = cycleMode;
+  qsa('[data-closesheet]').forEach(b => { b.onclick = () => switchTab('chat'); });
+  $('txt').addEventListener('focus', () => { if (isMob()) { document.body.classList.add('typing'); mobLayout(); } });
+  $('txt').addEventListener('blur', () => { setTimeout(() => { if (document.activeElement !== $('txt')) { document.body.classList.remove('typing'); mobLayout(); } }, 120); });
 
   // stage
   const st = $('stage');
@@ -315,6 +354,8 @@ function wire() {
     if (e.key === 'Escape') {
       if (!$('mPhoto').hidden) { e.preventDefault(); $('mPhoto').hidden = true; return; }
       if (!$('popE').hidden || !$('popG').hidden || !$('popT').hidden) { e.preventDefault(); closePops(); return; }
+      if (isMob() && document.body.classList.contains('hist')) { e.preventDefault(); setHist(false); return; }
+      if (isMob() && document.body.dataset.tab && document.body.dataset.tab !== 'chat') { e.preventDefault(); switchTab('chat'); return; }
       if (document.body.classList.contains('live')) { e.preventDefault(); setLive(false); return; }
     }
     if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && $('mOnb').hidden) { e.preventDefault(); switchTab('chat'); $('txt').focus(); }
