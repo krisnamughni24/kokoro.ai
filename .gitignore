@@ -1,0 +1,12 @@
+# VRM models (user-owned, often non-redistributable)
+*.vrm
+
+# Local testing artifacts
+node_modules/
+test.html
+test_nocap.html
+js/app.test.js
+shots/
+t*.py
+thumb.py
+.DS_Store

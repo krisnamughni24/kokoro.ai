@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kokoro.AI</title>
+<link rel="artifact-thumbnail" href="thumb.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e94a78%22/%3E%3Cstop offset=%221%22 stop-color=%22%237d6cf5%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2218%22 fill=%22url(%23g)%22/%3E%3Cpath d=%22M32 50s-15-9.5-15-21a8.5 8.5 0 0 1 15-5.4A8.5 8.5 0 0 1 47 29c0 11.5-15 21-15 21z%22 fill=%22%23fff%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+  "@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"
+}}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">心</span><span class="bname">Kokoro<em>.AI</em></span></div>
+  <button class="pill" id="pill" type="button" title="Level kedekatan">
+    <span class="pav" id="pillAv">N</span>
+    <span class="ptxt"><b id="hdrName">Nara</b><small id="hdrLvl">Lv 1 · Kenalan</small></span>
+    <span class="xpbar" aria-hidden="true"><i id="hdrXp"></i></span>
+  </button>
+  <div class="sp"></div>
+  <span class="chip streak" title="Hari beruntun"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c4 0 7-2.7 7-6.6 0-3-1.8-5.2-3.5-6.9-.4 1.6-1.3 2.7-2.4 3.1.4-3.2-.9-6.4-3.6-8.6-.2 3.2-1.8 5-3.3 6.8C4.9 11.2 5 12.6 5 14.6 5 19 8 22 12 22z"/></svg><b id="hdrStreak">0</b><span class="hide-s">&nbsp;hari</span></span>
+  <span class="chip coins" title="Koin"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5h4a2 2 0 0 1 0 4h-3a2 2 0 0 0 0 4h4M12 7v2.5M12 17.5V20"/></svg><b id="hdrCoins">0</b></span>
+  <button class="btn ghost hide-xs" id="btnUpload" type="button"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="hide-s">Unggah VRM</span></button>
+  <button class="btn pri" id="btnLive" type="button"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg><span class="hide-s">Mode live</span></button>
+  <input type="file" id="file" accept=".vrm,.glb" hidden>
+  <input type="file" id="bgFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+</header>
+
+<main class="app">
+  <section class="stage" id="stage" aria-label="Panggung avatar">
+    <canvas id="bg" aria-hidden="true"></canvas>
+    <div class="breath" id="breathOv" hidden><div class="bring" id="bring"></div><div class="btxt"><span id="breathTxt">Tarik napas</span><b id="breathNum">4</b></div></div>
+    <div id="gl"></div>
+    <div id="av2d"></div>
+    <canvas id="fxc" aria-hidden="true"></canvas>
+
+    <div class="plate" id="plate">
+      <b id="pName">Nara</b>
+      <span class="pstat"><i class="sdot" id="sdot"></i><span id="emoTxt">netral</span><button class="pstop" id="plateStop" type="button" hidden title="Hentikan suara" aria-label="Hentikan suara"><span data-i="stop" data-s="12"></span></button></span>
+    </div>
+    <div class="tscript" id="tscript" hidden aria-label="Transkrip obrolan"></div>
+    <div class="hud" id="hud" hidden></div>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <div class="vrmhint" id="vrmHint">
+      <b>Pakai model 3D-mu sendiri</b>
+      <span>Seret file .vrm dari VRoid Studio ke sini, atau</span>
+      <button class="btn sm pri" type="button" id="btnUpload2">Unggah .vrm</button>
+    </div>
+
+    <div class="sub2" id="subtitle" aria-live="polite"></div>
+
+    <div class="pop" id="popE" hidden><div class="poph">Ekspresi</div><div class="popg" id="popEList"></div></div>
+    <div class="pop" id="popG" hidden><div class="poph">Gestur</div><div class="popg" id="popGList"></div></div>
+    <div class="pop" id="popT" hidden><div class="poph">Teks di panggung</div><div class="popcol" id="popTList"></div></div>
+
+    <nav class="dock" id="dock" aria-label="Kontrol panggung">
+      <button type="button" data-pop="popE" aria-expanded="false"><span data-i="smile"></span><span class="dl">Ekspresi</span></button>
+      <button type="button" data-pop="popG" aria-expanded="false"><span data-i="hand"></span><span class="dl">Gestur</span></button>
+      <button type="button" data-pop="popT" aria-expanded="false"><span data-i="cc"></span><span class="dl">Teks</span></button>
+      <button type="button" id="btnFrame"><span data-i="frame"></span><span class="dl" id="frameLbl">Setengah</span></button>
+      <button type="button" id="btnPhoto"><span data-i="camera"></span><span class="dl">Foto</span></button>
+      <button type="button" id="btnMute" aria-pressed="true"><span data-i="volume" id="muteIc"></span><span class="dl">Suara</span></button>
+      <button type="button" id="btnFull" title="Layar penuh"><span data-i="full"></span><span class="dl">Penuh</span></button>
+    </nav>
+
+    <form class="livebar" id="liveBar">
+      <input type="text" id="liveTxt" placeholder="Ngobrol dengan Nara…" aria-label="Pesan" autocomplete="off">
+      <button class="btn pri" type="submit" aria-label="Kirim"><span data-i="send"></span></button>
+      <button class="btn" type="button" id="liveExit">Keluar live</button>
+    </form>
+
+    <div class="drop">Lepaskan file .vrm di sini</div>
+    <div class="load" id="load"><div class="spin"></div><span id="loadTxt">Memuat…</span></div>
+  </section>
+
+  <aside class="side" id="side">
+    <div class="tabs" role="tablist" aria-label="Menu">
+      <button role="tab" type="button" id="tab-chat" data-t="chat" aria-selected="true"><span data-i="chat"></span>Obrolan</button>
+      <button role="tab" type="button" id="tab-act" data-t="act" aria-selected="false"><span data-i="sparkle"></span>Aktivitas<i class="badge" id="badgeAct" hidden></i></button>
+      <button role="tab" type="button" id="tab-jur" data-t="jur" aria-selected="false"><span data-i="book"></span>Jurnal</button>
+      <button role="tab" type="button" id="tab-studio" data-t="studio" aria-selected="false"><span data-i="wand"></span>Studio</button>
+    </div>
+
+    <div class="pane on" id="p-chat" role="tabpanel" aria-labelledby="tab-chat">
+      <div class="chathead">
+        <div class="seg" id="modeSeg" role="radiogroup" aria-label="Mode obrolan"></div>
+        <button class="ibtn" type="button" id="btnNewChat" title="Mulai obrolan baru"><span data-i="refresh"></span></button>
+      </div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="sug" id="sug"></div>
+      <form class="inp" id="form">
+        <textarea id="txt" rows="1" placeholder="Ketik pesan…" aria-label="Pesan"></textarea>
+        <button type="button" class="btn ibig" id="mic" title="Bicara (dikte)" hidden><span data-i="mic"></span></button>
+        <button type="submit" class="btn pri ibig" id="send" title="Kirim"><span data-i="send"></span></button>
+      </form>
+    </div>
+
+    <div class="pane" id="p-act" role="tabpanel" aria-labelledby="tab-act">
+      <div class="scroll" id="actHome"></div>
+      <div class="scroll" id="actView" hidden></div>
+    </div>
+
+    <div class="pane" id="p-jur" role="tabpanel" aria-labelledby="tab-jur"><div class="scroll" id="jurBody"></div></div>
+    <div class="pane" id="p-studio" role="tabpanel" aria-labelledby="tab-studio"><div class="scroll" id="studioBody"></div></div>
+  </aside>
+</main>
+
+<div class="modal" id="mOnb" hidden role="dialog" aria-modal="true" aria-labelledby="onbTitle">
+  <div class="mbox onb" id="onbBox"></div>
+</div>
+<div class="modal" id="mPhoto" hidden role="dialog" aria-modal="true" aria-labelledby="photoTitle">
+  <div class="mbox">
+    <div class="mhead"><h2 id="photoTitle">Foto bareng</h2><button class="ibtn" type="button" data-close="mPhoto" aria-label="Tutup"><span data-i="x"></span></button></div>
+    <div class="photo"><img id="photoImg" alt="Hasil foto panggung"></div>
+    <label class="chk"><input type="checkbox" id="photoMark"> Tambahkan tanda Kokoro.AI dan tanggal</label>
+    <div class="row end"><button class="btn" type="button" id="photoRetake">Ambil ulang</button><button class="btn pri" type="button" id="photoSave"><span data-i="download"></span>Unduh PNG</button></div>
+    <p class="note" id="photoNote" hidden></p>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
