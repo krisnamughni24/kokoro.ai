@@ -49,7 +49,7 @@ js/app.js         built bundle loaded by index.html
 build.sh          builds js/app.js and a local test page
 dev/mock.js       mock of window.claude for local testing
 thumb.png         artifact thumbnail
-assets/models/    built-in avatars, not committed (see below)
+assets/models/    built-in avatars (Irelin, Krisna)
 ```
 
 ## Development
@@ -65,6 +65,6 @@ Edit files in `js/src/`, not `js/app.js`.
 
 ## VRM models
 
-The built-in avatars Irelin and Krisna are **not** in this repository: their VRM license is "OnlyAuthor" with redistribution prohibited. In the Claude artifact they are served as private artifact assets (`/_blob/...`). For a self-hosted copy, put the files at `assets/models/irelin.vrm` and `assets/models/krisna.vrm` (git-ignored). Without them the app falls back to the 2D avatar.
+`assets/models/irelin.vrm` and `assets/models/krisna.vrm` are the built-in avatars, created by Krisna and included here by the author for use in Kokoro.AI. They are not licensed for reuse or redistribution outside this project. In the Claude artifact the same models are served as artifact assets (`/_blob/...`); self-hosted copies load them from `assets/models/`.
 
 Apart from those, users can upload their own `.vrm` at runtime. The file is stored only in that browser's IndexedDB. Respect each model's license (the VRM meta shows it in the app). Do not commit models whose license forbids redistribution.

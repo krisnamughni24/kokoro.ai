@@ -1,5 +1,7 @@
 # VRM models (user-owned, often non-redistributable)
 *.vrm
+!assets/models/irelin.vrm
+!assets/models/krisna.vrm
 
 # Local testing artifacts
 node_modules/
